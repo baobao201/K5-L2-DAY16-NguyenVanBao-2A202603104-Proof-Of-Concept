@@ -97,28 +97,62 @@ img-01,img-02,true,true,README.md
 
 ## Khung báo cáo nộp bài
 
-Điền nội dung thật dưới từng mục sau.
-
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+Kho ảnh lái xe có thể đếm hai góc camera cho cùng một thời điểm thành hai lần quan sát. PoC so sánh đếm ảnh với đếm khung hình KITTI đã đồng bộ và tìm ô tốc độ thiếu cảnh. PoC cũng thử pHash để xem một kỹ thuật chỉ dùng nội dung ảnh có thể nhận diện khung hình gần trùng đến đâu. pHash dùng các hệ số tần số thấp để so bố cục ảnh, còn SHA-256 đối chiếu tệp giống nhau từng byte. [Tài liệu ImageHash](https://github.com/JohannesBuchner/imagehash)
 
 ### Dữ liệu và quyền sử dụng
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+Dùng 100 ảnh KITTI Raw ngày 26/09/2011. Mẫu có 10 chuyến, mỗi chuyến 5 khung liên tiếp từ camera trái và phải. Các JPG đã được chuyển từ PNG ở nguồn. [Danh sách ảnh và SHA-256](data_manifest.csv) ghi ID mẫu, tệp nguồn và giấy phép. [Bảng tốc độ](evidence/kitti_frames.csv) lấy cột `speed_m_s` từ `kitti_pool/index.csv` bằng đường dẫn PNG gốc. Không huấn luyện mô hình.
+
+KITTI Raw do Andreas Geiger, Philip Lenz, Christoph Stiller và Raquel Urtasun công bố. Dữ liệu dùng theo CC BY-NC-SA 3.0. Mẫu chỉ đại diện cho chuyến và khoảng thời gian đã chọn. Hai khung liên tiếp có thể vẫn gần trùng về thị giác. [Nguồn KITTI Raw](https://www.cvlibs.net/datasets/kitti/raw_data.php) · [Giấy phép và ghi công](https://www.cvlibs.net/datasets/kitti/)
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+Chạy từ thư mục gốc trên Python 3.12 và CPU.
+
+```powershell
+python -m pip install -r requirements.txt
+python poc.py
+python poc.py --pair img-389 img-399
+```
+
+`poc.py` kiểm SHA-256 của 100 JPG rồi tái tính bảng độ phủ và kết quả kiểm cặp. Tùy chọn `--write-evidence` ghi lại số liệu quan sát và cờ `grouped` từ nhãn đã lưu. Phiên bản thư viện được ghim trong [requirements.txt](requirements.txt).
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+Một cảnh trong phép đo là một cặp **chuyến + mã khung đồng bộ**. Hai ảnh stereo có cùng mã khung được đếm thành một cảnh. Mã chuyến trong manifest dùng để chia tập kiểm cặp. Các ngưỡng 5 và 10 m/s cùng mục tiêu 15 cảnh mỗi ô là quy ước thử nghiệm của PoC. [Quan sát](evidence/observations.csv) · [Chỉ tiêu](evidence/quota.csv)
+
+| Tốc độ | Ảnh trước gộp | Cảnh sau gộp | Mục tiêu | Còn thiếu |
+| --- | ---: | ---: | ---: | ---: |
+| Dưới 5 m/s | 50 | 25 | 15 | 0 |
+| Từ 5 đến dưới 10 m/s | 10 | 5 | 15 | 10 |
+| Từ 10 m/s | 40 | 20 | 15 | 0 |
+| **Tổng** | **100** | **50** | **45** | **10** |
+
+Số thiếu được tính riêng từng ô. Đề xuất thu thêm **10 cảnh trong khoảng 5 đến dưới 10 m/s**, ưu tiên các chuyến khác và các đoạn đường khác nhau để hạn chế khung hình gần trùng.
+
+<a name="kiem-cap-anh"></a>
+
+#### Kiểm cặp ảnh
+
+Đã xem cạnh nhau 36 cặp ảnh, gồm ảnh stereo, khung liền kề, khung cách xa hơn và ảnh khác chuyến. Cặp gần trùng có bố cục và đối tượng chính đủ giống để một ảnh có thể đại diện cho cặp. Thay đổi rõ ở phương tiện nổi bật có thể làm một cặp bị gán nhãn khác ảnh, kể cả tại cùng một giao lộ. Nhãn là đánh giá thị giác sơ bộ của Codex.
+
+Hiệu chỉnh trên 12 cặp từ các chuyến `0001`, `0002`, `0005`, `0009`. Kiểm tra trên 24 cặp từ sáu chuyến còn lại. pHash giữ 63 hệ số DCT tần số thấp sau khi bỏ hệ số DC, lấy ngưỡng trung vị để mã hóa và gộp theo ảnh đại diện gần nhất. Ngưỡng Hamming 4, 8 và 12 cho F1 hiệu chỉnh lần lượt là 0,857, 0,933 và 1,000. Chọn 12 rồi giữ nguyên khi kiểm tra. [Nhãn và kết quả từng cặp](evidence/pairs.csv)
+
+| Phương pháp trên 24 cặp kiểm tra | Đúng dương | Gộp nhầm | Bỏ sót | Đúng âm | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| SHA-256 | 0 | 0 | 15 | 9 | Không xác định, 0 cặp được dự đoán trùng | 0/15 (0%) |
+| pHash | 13 | 3 | 2 | 6 | 13/16 (81,2%) | 13/15 (86,7%) |
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+pHash gộp nhầm **img-389 và img-399**. Hai ảnh có bố cục giao lộ gần giống nhau, với khoảng cách Hamming bằng 2. Ảnh thứ nhất có xe con trắng ở mép phải, còn ảnh thứ hai có xe van trắng ở giữa đường. Có thể kiểm tra thêm từng vùng ảnh hoặc duyệt tay trước khi bỏ ảnh đại diện của một tình huống giao thông.
+
+pHash cũng bỏ sót **img-368 và img-369**. Dù khoảng cách giữa hai ảnh là 4, mỗi ảnh được đưa vào nhóm theo khoảng cách tới ảnh đại diện hiện tại, nên quyết định cho cả cụm có thể khác quyết định cho riêng cặp. Tập kiểm tra nhỏ, được chọn để có cả ca dễ và ca khó. Các tỷ lệ mô tả tập kiểm tra này.
 
 ### Demo và đóng góp
 
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+Đã chạy kiểm tra `python poc.py` và tra cặp lỗi bằng `python poc.py --pair img-389 img-399`. Khi demo, trình bày hàng thiếu 10 cảnh trong bảng độ phủ rồi mở hai ảnh ở cặp gộp nhầm.
+
+Nguyễn Văn Bảo tập hợp và chốt dữ liệu KITTI. Phân công của nhóm giao phần triển khai cho Hồ Trung Kiên, kiểm chứng cho Nguyễn Tuấn Điệp và độ phủ cùng demo cho Vũ Duy Khanh. Bản PoC này có hỗ trợ của Codex ở phần mã, rà cặp và tổng hợp kết quả. [Phân công nhóm](docs/ke-hoach-poc-de-d.md#phân-công)

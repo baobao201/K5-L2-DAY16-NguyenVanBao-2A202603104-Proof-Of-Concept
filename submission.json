@@ -2,22 +2,22 @@
   "schema": "day16-codex-v1",
   "group_id": "2A202603104",
   "track": "D",
-  "status": "draft",
+  "status": "completed",
   "protocol": {
-    "pool": "",
+    "pool": "100 ảnh KITTI Raw đã đồng bộ, gồm 10 chuyến, mỗi chuyến 5 khung và 2 camera",
     "evaluation_unit": "scene",
     "baseline": {
-      "name": "",
+      "name": "Đếm toàn bộ ảnh trong từng ô tốc độ",
       "seed": null
     },
     "proposed": {
-      "name": "",
+      "name": "Đếm các khung hình đồng bộ khác nhau trong từng ô tốc độ",
       "seed": null
     },
-    "split_rule": "",
-    "verification_rule": "",
+    "split_rule": "Đo độ phủ trên cùng 100 ảnh. Kiểm cặp theo chuyến: 0001, 0002, 0005, 0009 để chọn ngưỡng và sáu chuyến còn lại để kiểm tra.",
+    "verification_rule": "Đối chiếu chuyến và mã khung KITTI để xác minh cảnh. Xem cạnh nhau 36 cặp ảnh. Chọn ngưỡng pHash bằng F1 trên 12 cặp hiệu chỉnh rồi so pHash với SHA-256 trên 24 cặp giữ lại.",
     "scene_basis": "verified",
-    "coverage_axes": [],
-    "grouping_rule": ""
+    "coverage_axes": ["toc_do_m_s"],
+    "grouping_rule": "Độ phủ gộp theo chuyến và mã khung đồng bộ. Kiểm ảnh gần trùng dùng pHash 63 bit, gán vào ảnh đại diện gần nhất trong ngưỡng Hamming 12, chạy riêng theo phần chia."
   }
 }
