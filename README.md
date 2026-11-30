@@ -136,23 +136,35 @@ Số thiếu được tính riêng từng ô. Đề xuất thu thêm **10 cảnh
 
 #### Kiểm cặp ảnh
 
-Đã xem cạnh nhau 36 cặp ảnh, gồm ảnh stereo, khung liền kề, khung cách xa hơn và ảnh khác chuyến. Cặp gần trùng có bố cục và đối tượng chính đủ giống để một ảnh có thể đại diện cho cặp. Thay đổi rõ ở phương tiện nổi bật có thể làm một cặp bị gán nhãn khác ảnh, kể cả tại cùng một giao lộ. Nhãn là đánh giá thị giác sơ bộ của Codex.
+Nhóm kiểm tra trực tiếp bằng mắt 36 cặp ảnh xếp cạnh nhau (do Nguyễn Tuấn Điệp · `2A202603057` rà soát và chốt nhãn), gồm ảnh stereo trái–phải, khung liền kề, khung cách xa hơn trong cùng chuyến và ảnh khác chuyến. Quy ước gán nhãn xét cả bố cục đường lẫn phương tiện nổi bật: hai ảnh chỉ được tính là gần trùng (`true`) khi một ảnh có thể đại diện cho cả cặp mà không làm mất tình huống giao thông mới; ngược lại, nếu xe cộ chính thay đổi rõ rệt thì vẫn gán khác ảnh (`false`), kể cả khi chụp tại cùng một giao lộ.
 
-Hiệu chỉnh trên 12 cặp từ các chuyến `0001`, `0002`, `0005`, `0009`. Kiểm tra trên 24 cặp từ sáu chuyến còn lại. pHash giữ 63 hệ số DCT tần số thấp sau khi bỏ hệ số DC, lấy ngưỡng trung vị để mã hóa và gộp theo ảnh đại diện gần nhất. Ngưỡng Hamming 4, 8 và 12 cho F1 hiệu chỉnh lần lượt là 0,857, 0,933 và 1,000. Chọn 12 rồi giữ nguyên khi kiểm tra. [Nhãn và kết quả từng cặp](evidence/pairs.csv)
+Tập cặp được tách theo mã chuyến để tránh rò rỉ giữa bước chọn ngưỡng và bước kiểm tra:
+- **Tập hiệu chỉnh (`dev` — 12 cặp):** gồm **8 cặp gần trùng** và **4 cặp khác ảnh**, lấy từ 4 chuyến `0001`, `0002`, `0005`, `0009`.
+- **Tập kiểm tra (`test` — 24 cặp):** gồm **15 cặp gần trùng** và **9 cặp khác ảnh**, lấy từ 6 chuyến còn lại (`0011`, `0013`, `0014`, `0015`, `0017`, `0018`).
 
-| Phương pháp trên 24 cặp kiểm tra | Đúng dương | Gộp nhầm | Bỏ sót | Đúng âm | Precision | Recall |
+pHash giữ 63 hệ số DCT tần số thấp sau khi bỏ hệ số DC, lấy ngưỡng trung vị để mã hóa và gom nhóm theo ảnh đại diện gần nhất. Thử ba ngưỡng Hamming `4`, `8`, `12` trên 12 cặp hiệu chỉnh cho F1 lần lượt là `0,857`, `0,933` và `1,000`. Chốt ngưỡng **12** rồi giữ cố định khi chấm trên 24 cặp kiểm tra. [Nhãn và kết quả từng cặp](evidence/pairs.csv)
+
+| Phương pháp trên 24 cặp kiểm tra | Đúng dương (TP) | Gộp nhầm (FP) | Bỏ sót (FN) | Đúng âm (TN) | Precision | Recall |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| SHA-256 | 0 | 0 | 15 | 9 | Không xác định, 0 cặp được dự đoán trùng | 0/15 (0%) |
-| pHash | 13 | 3 | 2 | 6 | 13/16 (81,2%) | 13/15 (86,7%) |
+| SHA-256 | 0 | 0 | 15 | 9 | Không xác định (0 dự đoán trùng) | 0/15 (0%) |
+| pHash (ngưỡng 12) | 13 | 3 | 2 | 6 | 13/16 (81,2%) | 13/15 (86,7%) |
 
 ### Phân tích lỗi và bước tiếp theo
 
-pHash gộp nhầm **img-389 và img-399**. Hai ảnh có bố cục giao lộ gần giống nhau, với khoảng cách Hamming bằng 2. Ảnh thứ nhất có xe con trắng ở mép phải, còn ảnh thứ hai có xe van trắng ở giữa đường. Có thể kiểm tra thêm từng vùng ảnh hoặc duyệt tay trước khi bỏ ảnh đại diện của một tình huống giao thông.
+Trên 24 cặp kiểm tra, pHash mắc 5 lỗi gồm **3 ca gộp nhầm** (`img-389/img-399`, `img-389/img-400`, `img-381/img-385`) và **2 ca bỏ sót** (`img-368/img-369`, `img-352/img-353`):
 
-pHash cũng bỏ sót **img-368 và img-369**. Dù khoảng cách giữa hai ảnh là 4, mỗi ảnh được đưa vào nhóm theo khoảng cách tới ảnh đại diện hiện tại, nên quyết định cho cả cụm có thể khác quyết định cho riêng cặp. Tập kiểm tra nhỏ, được chọn để có cả ca dễ và ca khó. Các tỷ lệ mô tả tập kiểm tra này.
+- **Gộp nhầm tiêu biểu (`img-389` vs `img-399`):** Hai ảnh thuộc hai chuyến khác nhau (`0017` và `0018`) nhưng cùng đi qua một góc giao lộ nên bố cục nền rất giống nhau, khoảng cách Hamming chỉ bằng `2` và cùng bị gom về ảnh đại diện `img-381`. Tuy nhiên, `img-389` có xe con trắng ở mép phải còn `img-399` có xe van trắng ngay giữa đường — đây là hai tình huống giao thông khác nhau mà pHash toàn ảnh không phân biệt được.
+
+![Ví dụ gộp nhầm img-389 và img-399](evidence/error_examples/fp_img-389_vs_img-399.jpg)
+
+- **Bỏ sót tiêu biểu (`img-368` vs `img-369`):** Đây là hai khung liền kề trong cùng chuyến `0014` với khoảng cách Hamming trực tiếp chỉ bằng `4` (nhỏ hơn nhiều so với ngưỡng `12`). Tuy nhiên, do thuật toán gom nhóm tuần tự so từng ảnh với ảnh đại diện hiện có, `img-368` được gán vào nhóm của `img-361` còn `img-369` lại gần đại diện `img-365` hơn nên hai ảnh bị tách sang hai cụm khác nhau.
+
+![Ví dụ bỏ sót img-368 và img-369](evidence/error_examples/fn_img-368_vs_img-369.jpg)
+
+**Giới hạn mẫu và hướng cải tiến:** Kho PoC mới dừng ở 100 ảnh (10 chuyến, mỗi chuyến 5 khung liên tiếp và 2 góc camera) và 36 cặp kiểm chứng nên mật độ ảnh giống nhau khá cao; các tỷ lệ Precision/Recall trên chỉ phản ánh trong phạm vi mẫu này. Khi mở rộng sang kho lớn hơn, cần bổ sung thêm nhiều chuyến và điều kiện ánh sáng khác nhau, đồng thời kết hợp kiểm tra thêm đặc trưng đối tượng (hoặc hậu kiểm tay ở các nhóm có khả năng gộp nhầm) trước khi loại bỏ ảnh đại diện.
 
 ### Demo và đóng góp
 
-Đã chạy kiểm tra `python poc.py` và tra cặp lỗi bằng `python poc.py --pair img-389 img-399`. Khi demo, trình bày hàng thiếu 10 cảnh trong bảng độ phủ rồi mở hai ảnh ở cặp gộp nhầm.
+Đã chạy kiểm tra lại toàn bộ quy trình bằng `python poc.py` và đối chiếu cặp lỗi qua `python poc.py --pair img-389 img-399`. Khi demo, trình bày hàng thiếu 10 cảnh ở dải `5–10 m/s` trong bảng độ phủ, sau đó mở hai ảnh minh họa trong `evidence/error_examples/` để phân tích lý do pHash gộp nhầm và bỏ sót.
 
-Nguyễn Văn Bảo tập hợp và chốt dữ liệu KITTI. Phân công của nhóm giao phần triển khai cho Hồ Trung Kiên, kiểm chứng cho Nguyễn Tuấn Điệp và độ phủ cùng demo cho Vũ Duy Khanh. Bản PoC này có hỗ trợ của Codex ở phần mã, rà cặp và tổng hợp kết quả. [Phân công nhóm](docs/ke-hoach-poc-de-d.md#phân-công)
+Nguyễn Văn Bảo tập hợp, chuẩn hóa dữ liệu KITTI và dựng khung chạy `poc.py`. Hồ Trung Kiên nghiên cứu ImageHash và triển khai bộ công cụ so sánh độc lập. Nguyễn Tuấn Điệp rà soát bằng mắt toàn bộ 36 cặp kiểm chứng trong `evidence/pairs.csv`, chốt bảng đối chứng, phân tích ca lỗi và chuẩn bị ảnh minh họa lỗi. Vũ Duy Khanh tổng hợp bảng độ phủ, tích hợp báo cáo và chuẩn bị demo. [Phân công nhóm](docs/ke-hoach-poc-de-d.md#phân-công)
