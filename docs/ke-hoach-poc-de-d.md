@@ -12,10 +12,10 @@ Dùng **SHA-256** làm đối chứng để nhận diện các tệp giống h�
 
 | Thành viên | Phụ trách | Bàn giao |
 |---|---|---|
-| **Người 1 · Dữ liệu** | Chọn một kho ảnh hợp lệ đã có từ buổi trước. Lập danh sách ảnh, ghi nguồn và điều khoản sử dụng. Chốt tiêu chí gán nhãn cảnh với người 4. | Đến phút 30 có danh sách ảnh và nhãn cảnh sơ bộ. Bàn giao `manifest.csv` với `image_id`, `path`, `scenario`, `source` và `license`, kèm cách lấy mẫu và giới hạn. |
-| **Người 2 · Triển khai** | Đọc tài liệu ImageHash. Viết mã tính SHA-256, pHash và khoảng cách Hamming. Tạo nhóm ảnh cho từng phương pháp và xuất mã ảnh đại diện. | Đến phút 30 chạy thử trên vài ảnh. Đến phút 70 bàn giao script, hướng dẫn chạy và CSV chứa kết quả so cặp, khoảng cách Hamming, mã nhóm và mã ảnh đại diện. |
-| **Người 3 · Kiểm chứng** | Lập cặp ảnh có nhãn đúng/sai cùng người 1, chia tập chọn ngưỡng và tập kiểm tra. Tính precision, recall và rà ví dụ lỗi. | Đến phút 45 bàn giao `pairs.csv` với ID hai ảnh, nhãn chuẩn và phần chia dữ liệu. Đến phút 95 bàn giao bảng đối chứng và ảnh minh họa lỗi. |
-| **Người 4 · Độ phủ và demo** | Chốt danh mục cảnh, viết phần tổng hợp số ảnh theo cảnh trước và sau gộp. Tích hợp kết quả với người 2, chạy lại PoC và chuẩn bị demo. | Đến phút 95 có bảng độ phủ. Đến phút 110 ghép bảng đối chứng, bảng độ phủ và kết luận vào báo cáo. |
+| **Nguyễn Văn Bảo (@baobao201 · 2A202603104) · Dữ liệu** | Chọn một kho ảnh hợp lệ đã có từ buổi trước. Lập danh sách ảnh, ghi nguồn và điều khoản sử dụng. Chốt tiêu chí gán nhãn cảnh với người 4. | Đến phút 30 có danh sách ảnh và nhãn cảnh sơ bộ. Bàn giao `manifest.csv` với `image_id`, `path`, `scenario`, `source` và `license`, kèm cách lấy mẫu và giới hạn. |
+| **Hồ Trung Kiên (@TrungKien0905 · 2A202603090) · Triển khai** | Đọc tài liệu ImageHash. Viết mã tính SHA-256, pHash và khoảng cách Hamming. Tạo nhóm ảnh cho từng phương pháp và xuất mã ảnh đại diện. | Đến phút 30 chạy thử trên vài ảnh. Đến phút 70 bàn giao script, hướng dẫn chạy và CSV chứa kết quả so cặp, khoảng cách Hamming, mã nhóm và mã ảnh đại diện. |
+| **Nguyễn Tuấn Điệp (@diepnguyentuan · 2A202603057) · Kiểm chứng** | Lập cặp ảnh có nhãn đúng/sai cùng người 1, chia tập chọn ngưỡng và tập kiểm tra. Tính precision, recall và rà ví dụ lỗi. | Đến phút 45 bàn giao `pairs.csv` với ID hai ảnh, nhãn chuẩn và phần chia dữ liệu. Đến phút 95 bàn giao bảng đối chứng và ảnh minh họa lỗi. |
+| **Vũ Duy Khanh (@o0DzeroK0o · 2A202603142) · Độ phủ và demo** | Chốt danh mục cảnh, viết phần tổng hợp số ảnh theo cảnh trước và sau gộp. Tích hợp kết quả với người 2, chạy lại PoC và chuẩn bị demo. | Đến phút 95 có bảng độ phủ. Đến phút 110 ghép bảng đối chứng, bảng độ phủ và kết luận vào báo cáo. |
 
 ## Lịch chạy 120 phút
 
