@@ -113,24 +113,26 @@ Chạy từ thư mục gốc trên Python 3.12 và CPU.
 
 ```powershell
 python -m pip install -r requirements.txt
-python poc.py
+python poc.py --coverage-csv evidence/coverage.csv
 python poc.py --pair img-389 img-399
 ```
 
-`poc.py` kiểm SHA-256 của 100 JPG rồi tái tính bảng độ phủ và kết quả kiểm cặp. Tùy chọn `--write-evidence` ghi lại số liệu quan sát và cờ `grouped` từ nhãn đã lưu. Phiên bản thư viện được ghim trong [requirements.txt](requirements.txt).
+`python poc.py` kiểm SHA-256 của 100 JPG, tính độ phủ và chấm các cặp đã gán nhãn. Thêm `--coverage-csv` để chạy cả công cụ của Kiên ở ngưỡng vừa chọn, nối ảnh đại diện theo `sample_id` và xuất bảng so sánh. Tùy chọn `--write-evidence` ghi lại số liệu quan sát và cờ `grouped` từ nhãn đã lưu. [Phiên bản thư viện](requirements.txt)
 
 ### Đối chứng và kết quả
 
 Một cảnh trong phép đo là một cặp **chuyến + mã khung đồng bộ**. Hai ảnh stereo có cùng mã khung được đếm thành một cảnh. Mã chuyến trong manifest dùng để chia tập kiểm cặp. Các ngưỡng 5 và 10 m/s cùng mục tiêu 15 cảnh mỗi ô là quy ước thử nghiệm của PoC. [Quan sát](evidence/observations.csv) · [Chỉ tiêu](evidence/quota.csv)
 
-| Tốc độ | Ảnh trước gộp | Cảnh sau gộp | Mục tiêu | Còn thiếu |
-| --- | ---: | ---: | ---: | ---: |
-| Dưới 5 m/s | 50 | 25 | 15 | 0 |
-| Từ 5 đến dưới 10 m/s | 10 | 5 | 15 | 10 |
-| Từ 10 m/s | 40 | 20 | 15 | 0 |
-| **Tổng** | **100** | **50** | **45** | **10** |
+| Tốc độ | Ảnh ban đầu | Đại diện SHA-256 | Đại diện pHash PoC | Đại diện ImageHash | Cảnh KITTI xác minh | Mục tiêu (cảnh) | Thiếu (cảnh) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dưới 5 m/s | 50 | 50 | 6 | 6 | 25 | 15 | 0 |
+| Từ 5 đến dưới 10 m/s | 10 | 10 | 1 | 1 | 5 | 15 | 10 |
+| Từ 10 m/s | 40 | 40 | 7 | 8 | 20 | 15 | 0 |
+| **Tổng** | **100** | **100** | **14** | **15** | **50** | **45** | **10** |
 
-Số thiếu được tính riêng từng ô. Đề xuất thu thêm **10 cảnh trong khoảng 5 đến dưới 10 m/s**, ưu tiên các chuyến khác và các đoạn đường khác nhau để hạn chế khung hình gần trùng.
+**Dải từ 5 đến dưới 10 m/s thiếu 10 cảnh.** Cả 10 ảnh trong ô này đến từ chuyến `0015`. Chúng ghi lại 5 khung đồng bộ liên tiếp, mỗi khung có hai góc camera. Nếu đếm ảnh, ô này có vẻ chỉ thiếu 5. Tính theo cảnh xác minh, nhóm cần thu thêm **15 − 5 = 10 cảnh**. Ưu tiên các chuyến khác và các đoạn đường khác nhau trong đúng dải tốc độ. Số cảnh dư ở hai ô còn lại không bù được phần thiếu ở đây. [Bảng độ phủ CSV](evidence/coverage.csv) · [Quan sát theo mẫu](evidence/observations.csv)
+
+Mỗi ảnh đại diện được đếm một lần ở ô tốc độ của chính nó. Cả 100 tệp có SHA-256 khác nhau. Ở ngưỡng Hamming 12, pHash PoC dùng 63 bit và gom riêng từng tập dev/test, còn công cụ của Kiên dùng ImageHash 64 bit và gom trên toàn kho. Hai cách cho 7 và 8 đại diện ở dải từ 10 m/s. Bảng kiểm cặp bên dưới chấm pHash PoC. Cả 100 ảnh đều có tốc độ và mã cảnh xác định. Khi đối chiếu từng ảnh với đại diện của nó, cả ba cách gom đều có 0 nhóm chứa ảnh từ nhiều ô tốc độ. [Mã PoC](poc.py) · [Công cụ ImageHash](so_sanh_anh.py)
 
 <a name="kiem-cap-anh"></a>
 
@@ -165,6 +167,15 @@ Trên 24 cặp kiểm tra, pHash mắc 5 lỗi gồm **3 ca gộp nhầm** (`img
 
 ### Demo và đóng góp
 
-Đã chạy kiểm tra lại toàn bộ quy trình bằng `python poc.py` và đối chiếu cặp lỗi qua `python poc.py --pair img-389 img-399`. Khi demo, trình bày hàng thiếu 10 cảnh ở dải `5–10 m/s` trong bảng độ phủ, sau đó mở hai ảnh minh họa trong `evidence/error_examples/` để phân tích lý do pHash gộp nhầm và bỏ sót.
+Mở [demo tương tác](demo/index.html) trong trình duyệt để chọn dải tốc độ, xem hai ảnh cạnh nhau và bật nhãn kiểm chứng. Demo chạy ngoại tuyến và hiển thị số liệu của lần chạy đã kiểm tra. [Slide và lời thuyết trình trong phần Ghi chú](demo/Thuyet-trinh-KITTI.pptx)
+
+Công cụ ImageHash chạy với ngưỡng 12 đã xuất [100 ảnh và mã đại diện](demo/ket-qua-imagehash/anh_va_nhom.csv) cùng [4.950 cặp và khoảng cách Hamming](demo/ket-qua-imagehash/so_sanh_cap.csv). Nhóm dùng 36 cặp có nhãn bằng mắt để hiệu chỉnh và kiểm tra PoC.
+
+Trong mục **Kiểm cặp ảnh** của demo, chọn **Đối chứng sao y** để xem kết quả kiểm SHA-256 trên ảnh gốc và một bản sao nguyên tệp. Ca thử bổ sung này nằm ngoài tập 36 cặp và không được tính vào bảng độ phủ hoặc precision/recall.
+
+1. **Chạy PoC.** Tại thư mục gốc, chạy `python poc.py --coverage-csv evidence/coverage.csv`. Chỉ dòng `100 images, 50 verified synchronized frames`. Giải thích mỗi lần chụp có hai ảnh trái–phải. Trên PowerShell, dùng `Import-Csv evidence/coverage.csv | Format-Table -AutoSize` để hiện ba ô tốc độ cạnh nhau theo từng hàng.
+2. **Đọc hàng thiếu.** Ở dải 5 đến dưới 10 m/s có 10 ảnh, SHA-256 giữ đủ 10, hai cách pHash cùng giữ 1 đại diện. Đối chiếu mã chuyến và mã khung cho thấy có 5 cảnh. Với mục tiêu 15, nhóm còn thiếu 10.
+3. **Cho xem một ca gộp nhầm.** Chạy `python poc.py --pair img-389 img-399`, rồi mở ảnh ghép. Chỉ xe con trắng ở mép phải ảnh trái và xe van trắng trên đường ở ảnh phải. Dù Hamming chỉ bằng 2, hai chuyến ghi lại hai tình huống khác nhau. Đây là một trong 3 ca gộp nhầm trên 24 cặp kiểm tra. [Mở ảnh ghép để trình bày](evidence/error_examples/fp_img-389_vs_img-399.jpg)
+4. ** Chốt đề xuất.** “Nhóm sẽ thu thêm 10 cảnh từ 5 đến dưới 10 m/s ở các chuyến khác. Mỗi cảnh mới cần có mã chuyến, mã khung và tốc độ để kiểm tra lại chỉ tiêu.”
 
 Nguyễn Văn Bảo tập hợp, chuẩn hóa dữ liệu KITTI và dựng khung chạy `poc.py`. Hồ Trung Kiên nghiên cứu ImageHash và triển khai bộ công cụ so sánh độc lập. Nguyễn Tuấn Điệp rà soát bằng mắt toàn bộ 36 cặp kiểm chứng trong `evidence/pairs.csv`, chốt bảng đối chứng, phân tích ca lỗi và chuẩn bị ảnh minh họa lỗi. Vũ Duy Khanh tổng hợp bảng độ phủ, tích hợp báo cáo và chuẩn bị demo. [Phân công nhóm](docs/ke-hoach-poc-de-d.md#phân-công)

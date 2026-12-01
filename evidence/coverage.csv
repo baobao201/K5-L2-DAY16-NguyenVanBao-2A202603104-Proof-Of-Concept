@@ -1,0 +1,4 @@
+cell_id,images,sha256_reps,poc_phash_reps,imagehash_reps,verified_scenes,target,missing
+duoi_5_m_s,50,50,6,6,25,15,0
+tu_5_den_duoi_10_m_s,10,10,1,1,5,15,10
+tu_10_m_s,40,40,7,8,20,15,0
